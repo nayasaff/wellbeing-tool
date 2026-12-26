@@ -2,7 +2,7 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 import os
 import django
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'ecsWellbeing.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'wellbeing.settings')
 django.setup()
 from supportgroups.models import Messages, Groups, Reactions
 from asgiref.sync import sync_to_async

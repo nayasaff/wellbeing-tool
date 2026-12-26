@@ -201,96 +201,53 @@ def signup(request):
 
 @csrf_exempt
 def login(request):
+    if request.method != 'POST':
+        return JsonResponse({'message': 'Invalid request method'}, status=405)
+
     try:
-        if request.method == 'POST':
-            body = json.loads(request.body)
-            email = body.get('email')
-            username = body.get('username')
-            password = body.get('password')
-            user = None
+        body = json.loads(request.body)
+        email = body.get('email')
+        username = body.get('username')
+        password = body.get('password')
 
-            user_model = None  
+        if not password or not (email or username):
+            return JsonResponse({'error': 'Credentials are required.'}, status=400)
 
+        try:
             if email:
-           
-                user = authenticate(email=email, password=password)
-              
-                if user.is_superuser:
-                    print(user)
-                    csrf_token = get_token(request)
-                    dj_login(request, user)
-                    refresh = RefreshToken.for_user(user)
-                    access_token = str(refresh.access_token)
-                    response = {
-             
-                        'csrfToken': csrf_token,
-                        'token': access_token,
-          
-                        "role": user.role,
-        
-                    }
-                    return JsonResponse(response, status=200)
-                try:
-                    user_model = User.objects.get(email=email)
-
-                except User.DoesNotExist:
-                    try:
-                        user_model = Coach.objects.get(email=email)
-                    except Coach.DoesNotExist:
-                        response = {"error": "User does not exist."}
-                        return JsonResponse(response, status=400)
-            elif username:
-                user = authenticate(username=username, password=password)
-                print(user)
-                if user.is_superuser:
-                    print(user)
-                    
-                    csrf_token = get_token(request)
-                    dj_login(request, user)
-                    refresh = RefreshToken.for_user(user)
-                    access_token = str(refresh.access_token)
-                    response = {
-                        
-                        'csrfToken': csrf_token,
-                        'token': access_token,
-                        
-                        "role": "Admin",
-                        
-                    }
-                    return JsonResponse(response, status=200)
-                try:
-                    user_model = User.objects.get(username=username)
-                except User.DoesNotExist:
-                    try:
-                        user_model = Coach.objects.get(username=username)
-                    except Coach.DoesNotExist:
-                        response = {"error": "User does not exist."}
-                        return JsonResponse(response, status=400)
-            
-            if user is not None:
-               
-                csrf_token = get_token(request)
-
-                dj_login(request, user_model)
-                refresh = RefreshToken.for_user(user_model)
-                access_token = str(refresh.access_token)
-                response = {
-                    "id": user_model.id,
-                    'csrfToken': csrf_token,
-                    'token': access_token,
-                    'email': user_model.email,
-                    "role": user_model.role,
-                    "username": user_model.username,
-                }
-                return JsonResponse(response, status=200)
+                user_model = Users.objects.get(email=email)
             else:
-                response = {"error": "Invalid credentials"}
-                return JsonResponse(response, status=400)
-        else:
-            return JsonResponse({"message": 'Invalid request method'}, status=405)
+                user_model = Users.objects.get(username=username)
+        except Users.DoesNotExist:
+            return JsonResponse({'error': 'User does not exist.'}, status=400)
 
-    except Exception as e:
-        return JsonResponse({'message': str(e)}, status=400)
+        authenticated_user = authenticate(
+            username=user_model.username,
+            password=password,
+        )
+
+        if authenticated_user is None:
+            return JsonResponse({'error': 'Invalid credentials'}, status=400)
+
+        dj_login(request, authenticated_user)
+        refresh = RefreshToken.for_user(authenticated_user)
+
+        if authenticated_user.is_superuser:
+            role = 'Admin'
+        else:
+            role = authenticated_user.role
+
+        return JsonResponse({
+            'id': authenticated_user.id,
+            'csrfToken': get_token(request),
+            'token': str(refresh.access_token),
+            'email': authenticated_user.email,
+            'role': role,
+            'username': authenticated_user.username,
+        }, status=200)
+
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({'message': 'Invalid JSON request.'}, status=400)
 
 
 
@@ -308,7 +265,7 @@ def get_user_profile(request):
 
                 user.profile_picture = 'default_profile_picture.jpg'
 
-            profile_picture_url = f'https://127.0.0.1:8000/{default_picture_url}/{str(user.profile_picture)}'
+            profile_picture_url = request.build_absolute_uri(user.profile_picture.url)
 
             profile = {
                 'id': user.pk,
@@ -427,7 +384,7 @@ def get_coach_profile(request):
 
                 user.profile_picture = 'default_profile_picture.jpg'
 
-            profile_picture_url = f'https://127.0.0.1:8000/{default_picture_url}/{str(user.profile_picture)}'
+            profile_picture_url = request.build_absolute_uri(user.profile_picture.url)
    
             if user is not None:
                 profile = {
@@ -651,7 +608,7 @@ def get_all_coaches(request):
 
             coach.profile_picture = 'default_profile_picture.jpg'
 
-        profile_picture_url = f'https://127.0.0.1:8000/{default_picture_url}/{str(coach.profile_picture)}'
+        profile_picture_url = request.build_absolute_uri(coach.profile_picture.url)
 
         coach_data.append({
             'id': coach.id,
@@ -822,4 +779,49 @@ def reject_request(request):
     promotion = PromotionRequest.objects.get(username=username)
     promotion.delete()
     return JsonResponse({'message': 'Request rejected'}, status=200)
+
+@api_view(['POST'])
+@admin_required
+def create_coach(request):
+    data = request.data
+
+    email = data.get('email')
+    username = data.get('username')
+    password = data.get('password')
+    first_name = data.get('first_name', '')
+    last_name = data.get('last_name', '')
+
+    if not all([email, username, password]):
+        return JsonResponse({'error': 'email, username, and password are required.'}, status=400)
+
+    if Users.objects.filter(email=email).exists():
+        return JsonResponse({'error': 'A user with this email already exists.'}, status=400)
+
+    if Users.objects.filter(username=username).exists():
+        return JsonResponse({'error': 'A user with this username already exists.'}, status=400)
+
+    coach = Coach.objects.create_user(
+        email=email,
+        username=username,
+        password=password,
+        first_name=first_name,
+        last_name=last_name,
+        role=Users.Role.COACH,
+        age=data.get('age'),
+        birthday_day=data.get('birthday_day'),
+        birthday_month=data.get('birthday_month'),
+        birthday_year=data.get('birthday_year'),
+        country=data.get('country'),
+        current_country=data.get('current_country'),
+        bio=data.get('bio', ''),
+        profession=data.get('profession', ''),
+    )
+
+    return JsonResponse({
+        'message': 'Coach created successfully.',
+        'id': coach.id,
+        'username': coach.username,
+        'email': coach.email,
+        'role': coach.role,
+    }, status=201)
 

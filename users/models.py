@@ -34,7 +34,7 @@ class Users(AbstractUser):
     birthday_year = models.PositiveIntegerField(null=True)
     country = models.CharField(max_length=64, null=True)
     current_country = models.CharField(max_length=64, null=True)
-    profile_picture = models.ImageField(upload_to='profile_pictures/', null=True, blank=True)
+    profile_picture = models.ImageField(upload_to='profile_pictures/', default='default_profile_picture.jpg', null=True, blank=True)
     stripe_customer_id = models.CharField(max_length=255, blank=True, null=True)
 
 

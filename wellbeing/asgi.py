@@ -9,8 +9,23 @@ https://docs.djangoproject.com/en/4.2/howto/deployment/asgi/
 
 import os
 
+from channels.auth import AuthMiddlewareStack
+from channels.routing import ProtocolTypeRouter, URLRouter
 from django.core.asgi import get_asgi_application
+from django.urls import path
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'wellbeing.settings')
 
-application = get_asgi_application()
+django_asgi_app = get_asgi_application()
+
+from supportgroups import consumers
+
+websocket_urlpatterns = [
+    path('ws/send-message/<int:id>/<int:user_id>/', consumers.MessageStream.as_asgi()),
+    path('ws/send-reaction/', consumers.ReactionsStream.as_asgi()),
+]
+
+application = ProtocolTypeRouter({
+    'http': django_asgi_app,
+    'websocket': AuthMiddlewareStack(URLRouter(websocket_urlpatterns)),
+})

@@ -33,7 +33,31 @@ SECRET_KEY = os.getenv('Django_Secret_Key')
 DEBUG = True
 
 
-ALLOWED_HOSTS = [os.getenv("BACKED_URL"), "127.0.0.1"]
+# Development HTTP hosts and frontend origins
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "localhost",
+    "0.0.0.0",
+    os.getenv("BACKED_URL"),
+]
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
+    "https://well-being-frontend.vercel.app",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
+]
+
+CORS_ALLOW_CREDENTIALS = True
+ASGI_APPLICATION = "wellbeing.asgi.application"
  
 # Application definition
 
@@ -48,8 +72,10 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    'daphne',
     'django.contrib.staticfiles',
     'corsheaders',
+    'channels',
 ]
 
 MIDDLEWARE = [
@@ -84,19 +110,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'wellbeing.wsgi.application'
 
-CORS_ORIGIN_ALLOW_ALL = True
-CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:3000/',
-    "http://localhost:3001",
-    "https://well-being-frontend.vercel.app/",
-    "http://127.0.0.1:3000",
-    "nayasaf.pythonanywhere.com"
-]
 
-
-
-ASGI_APPLICATION = 'ecsWellbeing.asgi.application'
+ASGI_APPLICATION = 'wellbeing.asgi.application'
 TIME_ZONE = 'Africa/Cairo'
 
 REST_FRAMEWORK = {
@@ -126,8 +141,6 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
-
-CORS_ALLOWED_ORIGINS = ['http://*', 'https://*']
 
 CORS_ALLOW_METHODS = [
     'GET',
@@ -199,3 +212,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    },
+}

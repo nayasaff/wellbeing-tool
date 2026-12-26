@@ -27,3 +27,5 @@ tqdm==4.66.5
 typing_extensions==4.12.2
 tzdata==2024.1
 urllib3==2.2.3
+whitenoise==6.11.0
+daphne==4.2.1

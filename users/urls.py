@@ -36,6 +36,7 @@ urlpatterns = [
     path('edit_profile_user/', views.edit_profile_user, name='edit_profile_user'),
     path('edit_profile_coach/', views.edit_profile_coach, name='edit_profile_coach'),
     path('add_voices/', views.add_voices, name='add_voices'),
+    path('create-coach/', views.create_coach, name='create-coach'),
 ]
 
 if settings.DEBUG:

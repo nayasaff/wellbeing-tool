@@ -14,6 +14,7 @@ from django.db import transaction
 from assessment.helpers import *
 from users.decorators import *
 import ast
+from lists.categories import CATEGORIES
 
 @csrf_exempt
 def getLibraries(request):
@@ -92,13 +93,16 @@ def getAssessmentById(request, id):
 
 @csrf_exempt
 def getAllCategories(request):
+    result = [display_name for _, display_name in CATEGORIES]
+
     libraries = Library.objects.filter(approved=True)
-    result = []
     for library in libraries:
-        result.append(library.library_name)
+        if library.library_name not in result:
+            result.append(library.library_name)
         for category in library.categories:
-            if category['approved'] == True:
+            if category.get('approved') is True and category.get('name') not in result:
                 result.append(category['name'])
+
     return JsonResponse(result, safe=False)
 
 @csrf_exempt
